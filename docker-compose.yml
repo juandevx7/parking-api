@@ -1,0 +1,39 @@
+# Production-like setup: the API is NOT published on the host. Every request must go
+# through Nginx Proxy Manager (HTTPS on port 443). Admin panel of NPM: http://localhost:81
+services:
+  parking-api:
+    build: .
+    container_name: parking-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Safe only because port 8000 is reachable exclusively by the proxy (see `expose`)
+      - TRUST_PROXY_HEADERS=true
+    expose:
+      - "8000"
+    volumes:
+      - ./data:/app/data:z
+      - ./logs:/app/logs:z
+    networks:
+      - parking-net
+
+  nginx-proxy-manager:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: nginx-proxy-manager
+    restart: unless-stopped
+    ports:
+      - "80:80"     # HTTP (redirects to HTTPS)
+      - "443:443"   # HTTPS (TLS termination)
+      - "81:81"     # Nginx Proxy Manager admin panel
+    volumes:
+      - ./npm-data:/data:z
+      - ./npm-letsencrypt:/etc/letsencrypt:z
+    depends_on:
+      - parking-api
+    networks:
+      - parking-net
+
+networks:
+  parking-net:
+    driver: bridge

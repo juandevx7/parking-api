@@ -1,0 +1,9 @@
+# Fallback / development mode: publishes the API directly on http://localhost:8000
+# Usage: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+services:
+  parking-api:
+    environment:
+      # Port 8000 is public here, so proxy headers must NOT be trusted
+      - TRUST_PROXY_HEADERS=false
+    ports:
+      - "8000:8000"
